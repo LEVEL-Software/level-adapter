@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Chart.Name }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ .Chart.Name }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      containers:
+        - name: {{ .Chart.Name }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            - name: LISTEN_ADDRESS
+              value: "0.0.0.0:{{ .Values.service.port }}"
+            - name: SOURCE_SYSTEM_URL
+              value: {{ .Values.sourceSystemUrl | required "sourceSystemUrl is required" | quote }}
+            - name: OMGEVING_NAAM
+              value: {{ .Values.omgevingNaam | required "omgevingNaam is required" | quote }}
+            - name: GEMEENTE_CODE
+              value: {{ .Values.gemeenteCode | required "gemeenteCode is required" | quote }}
+            - name: SOURCE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.sourceApiKeySecret.name | required "sourceApiKeySecret.name is required" | quote }}
+                  key: {{ .Values.sourceApiKeySecret.key | required "sourceApiKeySecret.key is required" | quote }}
+            - name: LOG_LEVEL
+              value: {{ .Values.logLevel | quote }}
+            - name: LOG_TYPE
+              value: {{ .Values.logType | quote }}
+            - name: CLAIMS_TIMEOUT
+              value: {{ .Values.claimsTimeout | quote }}
+            - name: HEALTH_TIMEOUT
+              value: {{ .Values.healthTimeout | quote }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /health/check
+              port: http
+            timeoutSeconds: {{ .Values.readinessTimeoutSeconds }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

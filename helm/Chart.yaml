@@ -1,0 +1,6 @@
+apiVersion: v2
+name: level-adapter
+description: Adapter between Mijn Betaaloverzicht and the LEVEL source API
+type: application
+version: 0.1.0
+appVersion: 0.1.0

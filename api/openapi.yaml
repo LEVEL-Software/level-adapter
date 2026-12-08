@@ -1,0 +1,647 @@
+openapi: 3.0.3
+info:
+  title: Financial Claims Source API
+  description: Source system to retrieve financial claim source data.
+  version: 4.1.0
+  contact:
+    url: https://docs.mijn-betaaloverzicht.nl
+tags:
+  - name: financial_claims_source_information
+    description: Retrieving financial claims source information
+paths:
+  /v4/financial_claims_source_information:
+    post:
+      summary: Get financial claims source information
+      tags:
+        - financial_claims_source_information
+      description: Get financial claims source information for a specific person
+      operationId: getFinancialClaimsSourceInformation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserIdentity"
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialClaimsSourceInformationDocument"
+  /v4/openapi.json:
+    get:
+      summary: Get openapi spec in JSON format
+      tags:
+        - openapi
+      description: Get openapi spec in JSON format
+      operationId: handlerJson
+      responses:
+        '200':
+          description: successful operation
+  /v4/openapi.yaml:
+    get:
+      summary: Get openapi spec in YAML format
+      tags:
+        - openapi
+      description: Get openapi spec in YAML format
+      operationId: handlerYaml
+      responses:
+        '200':
+          description: successful operation
+  /health:
+    get:
+      summary: Check health of component.
+      tags:
+        - health
+      description: Get health of the component
+      operationId: getHealth
+      responses:
+        "200":
+          description: successful operation
+components:
+  schemas:
+    UserIdentity:
+      properties:
+        bsn:
+          type: string
+          pattern: "^[0-9]*$"
+          minLength: 9
+          maxLength: 9
+          example: "000000012"
+    FinancialClaimsSourceInformationDocument:
+      type: object
+      required:
+        - type
+        - version
+        - body
+      properties:
+        type:
+          type: string
+        version:
+          type: string
+        body:
+          $ref: "#/components/schemas/FinancialClaimsSourceInformationDocumentBody"
+    FinancialClaimsSourceInformationDocumentBody:
+      type: object
+      required:
+        - document_datumtijd
+        - bsn
+        - gebeurtenissen
+      properties:
+        document_datumtijd:
+          type: string
+          example: "2022-07-13T18:43:12+00:00"
+        bsn:
+          type: string
+          pattern: "^[0-9]*$"
+          minLength: 9
+          maxLength: 9
+          example: "000000012"
+        gebeurtenissen:
+          type: array
+          items:
+            $ref: "#/components/schemas/Gebeurtenis"
+    Gebeurtenis:
+      type: object
+      required:
+        - gebeurtenis_type
+        - gebeurtenis_kenmerk
+        - datumtijd_gebeurtenis
+      properties:
+        gebeurtenis_type:
+          $ref: "#/components/schemas/GebeurtenisType"
+        gebeurtenis_kenmerk:
+          type: string
+          example: "AA111222"
+        datumtijd_gebeurtenis:
+          type: string
+          example: "2022-07-12T00:00:00+00:00"
+      discriminator:
+        propertyName: gebeurtenis_type
+        mapping:
+          FinancieleVerplichtingOpgelegd: FinancieleVerplichtingOpgelegd
+          BetalingsverplichtingOpgelegd: BetalingsverplichtingOpgelegd
+          BetalingsverplichtingIngetrokken: BetalingsverplichtingIngetrokken
+          BetalingVerwerkt: BetalingVerwerkt
+          FinancieleVerplichtingKwijtgescholden: FinancieleVerplichtingKwijtgescholden
+          FinancieleVerplichtingGecorrigeerd: FinancieleVerplichtingGecorrigeerd
+          FinancieleZaakOvergedragen: FinancieleZaakOvergedragen
+          FinancieleZaakOvergenomen: FinancieleZaakOvergenomen
+          FinancieleZaakOvergedragenAanDeurwaarder: FinancieleZaakOvergedragenAanDeurwaarder
+          FinancieelRechtVastgesteld: FinancieelRechtVastgesteld
+          BedragUitbetaald: BedragUitbetaald
+          VerrekeningVerwerkt: VerrekeningVerwerkt
+    FinancieleVerplichtingOpgelegd:
+      allOf:
+        - $ref: "#/components/schemas/Gebeurtenis"
+        - type: object
+        - required:
+            - datumtijd_opgelegd
+            - zaakkenmerk
+            - bsn
+            - primaire_verplichting
+            - type
+            - categorie
+            - bedrag
+            - omschrijving
+            - juridische_grondslag_omschrijving
+            - opgelegd_door
+            - uitgevoerd_door
+        - properties:
+            datumtijd_opgelegd:
+              type: string
+              example: "2022-07-12T00:00:00+00:00"
+            zaakkenmerk:
+              type: string
+              example: "BB222333"
+            beschikkingsnummer:
+              type: string
+              example: "99999999"
+            bsn:
+              type: string
+              pattern: "^[0-9]*$"
+              minLength: 9
+              maxLength: 9
+              example: "000000012"
+            primaire_verplichting:
+              type: boolean
+              example: true
+            type:
+              type: string
+              example: "CJIB_WAHV"
+            categorie:
+              type: string
+              enum: [Algemeen, Administratiekosten, Verhoging, Rente]
+              example: "Algemeen"
+            bedrag:
+              type: integer
+              format: int32
+              example: 20000
+            omschrijving:
+              type: string
+              example: "Kenteken: a-000-aa; 11 km te hard buiten de bebouwde kom op 1 april 2023"
+            juridische_grondslag_omschrijving:
+              type: string
+              example: "Boete voor te hard rijden Artikel 21 (RVV 1990)"
+            juridische_grondslag_bron:
+              type: string
+              example: "https://wetten.overheid.nl/jci1.3:c:BWBR0004825&hoofdstuk=II¶graaf=8&artikel=21&z=2023-01-01&g=2023-01-01"
+            opgelegd_door:
+              type: string
+              example: "00000000000000000000"
+            uitgevoerd_door:
+              type: string
+              example: "00000000000000000000"
+    BetalingsverplichtingOpgelegd:
+      allOf:
+        - $ref: "#/components/schemas/Gebeurtenis"
+        - type: object
+        - required:
+            - datumtijd_opgelegd
+            - zaakkenmerk
+            - bsn
+            - bedrag
+            - type
+            - betaalwijze
+            - te_betalen_aan
+            - vervaldatum
+        - properties:
+            datumtijd_opgelegd:
+              type: string
+              example: "2022-08-12T00:00:00+00:00"
+            zaakkenmerk:
+              type: string
+              example: BB222333
+            bsn:
+              type: string
+              pattern: "^[0-9]*$"
+              minLength: 9
+              maxLength: 9
+              example: "000000012"
+            bedrag:
+              type: integer
+              format: int32
+            omschrijving:
+              type: string
+              example: "Termijn bedrag augustus"
+            type:
+              type: string
+              enum: [Aanschrijving, Herinnering, Aanmaning]
+            betaalwijze:
+              type: string
+              enum: [Handmatig, Automatische incasso]
+              example: "Handmatig"
+            te_betalen_aan:
+              type: string
+              example: "00000000000000000000"
+            rekeningnummer:
+              type: string
+              example: GB33BUKB20201555555555
+            rekeningnummer_tenaamstelling:
+              type: string
+              example: "CJIB"
+            betalingskenmerk:
+              type: string
+              example: "81029991234567891"
+            vervaldatum:
+              type: string
+              example: "2022-09-13T00:00:00+00:00"
+    BetalingsverplichtingIngetrokken:
+      allOf:
+        - $ref: "#/components/schemas/Gebeurtenis"
+        - type: object
+        - required:
+            - ingetrokken_gebeurtenis_kenmerk
+        - properties:
+            ingetrokken_gebeurtenis_kenmerk:
+              type: string
+              example: "81029991234567891-3"
+    BetalingVerwerkt:
+      allOf:
+        - $ref: "#/components/schemas/Gebeurtenis"
+        - type: object
+        - required:
+            - datumtijd_verwerkt
+            - betalingskenmerk
+            - ontvangen_door
+            - verwerkt_door
+            - bedrag
+        - properties:
+            datumtijd_verwerkt:
+              type: string
+              example: "2022-07-21T00:00:00+00:00"
+            betalingskenmerk:
+              type: string
+              example: "81029991234567891 "
+            datumtijd_ontvangen:
+              type: string
+              example: "2022-07-20T00:00:00+00:00"
+            ontvangen_door:
+              type: string
+              example: "00000000000000000000"
+            verwerkt_door:
+              type: string
+              example: "00000000000000000000"
+            bedrag:
+              type: integer
+              format: int32
+              example: 5000
+    FinancieleVerplichtingKwijtgescholden:
+      allOf:
+        - $ref: "#/components/schemas/Gebeurtenis"
+        - type: object
+        - required:
+            - kenmerk_kwijtgescholden_financiele_verplichting
+            - zaakkenmerk
+            - bsn
+            - bedrag_kwijtschelding
+            - omschrijving
+            - juridische_grondslag_omschrijving
+            - uitgevoerd_door
+        - properties:
+            kenmerk_kwijtgescholden_financiele_verplichting:
+              type: string
+              example: "81029991234567891-3"
+            zaakkenmerk:
+              type: string
+              example: "BB222333"
+            bsn:
+              type: string
+              pattern: "^[0-9]*$"
+              minLength: 9
+              maxLength: 9
+              example: "000000012"
+            bedrag_kwijtschelding:
+              type: integer
+              format: int32
+              example: 20000
+            omschrijving:
+              type: string
+              example: "Kwijtgescholden n.a.v. onvoldoende inkomen"
+            juridische_grondslag_omschrijving:
+              type: string
+              example: "Recht op kwijtschelding"
+            juridische_grondslag_bron:
+              type: string
+              example: "https://wetten.overheid.nl/jci1.3:c:BWBR0004825&hoofdstuk=II&paragraaf=8&artikel=21&z=2023-01-01&g=2023-01-01"
+            uitgevoerd_door:
+              type: string
+              example: "00000000000000000000"
+    FinancieleVerplichtingGecorrigeerd:
+      allOf:
+        - $ref: "#/components/schemas/Gebeurtenis"
+        - type: object
+        - required:
+            - kenmerk_gecorrigeerde_financiele_verplichting
+            - zaakkenmerk
+            - bsn
+            - nieuw_opgelegd_bedrag
+            - omschrijving
+            - uitgevoerd_door
+        - properties:
+            kenmerk_gecorrigeerde_financiele_verplichting:
+              type: string
+              example: "81029991234567891-3"
+            zaakkenmerk:
+              type: string
+              example: "BB222333"
+            bsn:
+              type: string
+              pattern: "^[0-9]*$"
+              minLength: 9
+              maxLength: 9
+              example: "000000012"
+            nieuw_opgelegd_bedrag:
+              type: integer
+              format: int32
+              example: 20000
+            omschrijving:
+              type: string
+              example: "Correctie n.a.v. nieuwe telling"
+            juridische_grondslag_omschrijving:
+              type: string
+              example: "Definitieve vaststelling aantal"
+            juridische_grondslag_bron:
+              type: string
+              example: "https://wetten.overheid.nl/jci1.3:c:BWBR0004825&hoofdstuk=II&paragraaf=8&artikel=21&z=2023-01-01&g=2023-01-01"
+            uitgevoerd_door:
+              type: string
+              example: "00000000000000000000"
+    FinancieleZaakOvergedragen:
+      allOf:
+        - $ref: "#/components/schemas/Gebeurtenis"
+        - type: object
+        - required:
+            - zaakkenmerk
+            - bsn
+            - saldo_bij_overdracht
+            - omschrijving
+            - uitgevoerd_door
+            - overgedragen_aan
+        - properties:
+            zaakkenmerk:
+              type: string
+              example: "BB222333"
+            bsn:
+              type: string
+              pattern: "^[0-9]*$"
+              minLength: 9
+              maxLength: 9
+              example: "000000012"
+            saldo_bij_overdracht:
+              type: integer
+              format: int32
+              example: 20000
+            omschrijving:
+              type: string
+              example: "Deze zaak is overgedragen aan de deurwaarder."
+            juridische_grondslag_omschrijving:
+              type: string
+              example: "Recht tot overdracht van uitvoering"
+            juridische_grondslag_bron:
+              type: string
+              example: "https://wetten.overheid.nl/jci1.3:c:BWBR0004825&hoofdstuk=II&paragraaf=8&artikel=21&z=2023-01-01&g=2023-01-01"
+            uitgevoerd_door:
+              type: string
+              example: "00000004000000044000"
+            overgedragen_aan:
+              type: string
+              example: "00000006000000066000"
+    FinancieleZaakOvergenomen:
+      allOf:
+        - $ref: "#/components/schemas/Gebeurtenis"
+        - type: object
+        - required:
+            - zaakkenmerk
+            - bsn
+            - saldo_bij_overdracht
+            - omschrijving
+            - uitgevoerd_door
+            - overgenomen_van
+        - properties:
+            zaakkenmerk:
+              type: string
+              example: "BB222333"
+            bsn:
+              type: string
+              pattern: "^[0-9]*$"
+              minLength: 9
+              maxLength: 9
+              example: "000000012"
+            saldo_bij_overdracht:
+              type: integer
+              format: int32
+              example: 20000
+            omschrijving:
+              type: string
+              example: "Zaak overgenomen van RVO"
+            juridische_grondslag_omschrijving:
+              type: string
+              example: "Recht tot overdracht van uitvoering"
+            juridische_grondslag_bron:
+              type: string
+              example: "https://wetten.overheid.nl/jci1.3:c:BWBR0004825&hoofdstuk=II&paragraaf=8&artikel=21&z=2023-01-01&g=2023-01-01"
+            uitgevoerd_door:
+              type: string
+              example: "00000006000000066000"
+            overgenomen_van:
+              type: string
+              example: "00000004000000044000"
+    FinancieleZaakOvergedragenAanDeurwaarder:
+      allOf:
+        - $ref: "#/components/schemas/Gebeurtenis"
+        - type: object
+        - required:
+            - zaakkenmerk
+            - bsn
+            - saldo_bij_overdracht
+            - omschrijving
+            - uitgevoerd_door
+            - overgedragen_aan
+        - properties:
+            zaakkenmerk:
+              type: string
+              example: "BB222333"
+            bsn:
+              type: string
+              pattern: "^[0-9]*$"
+              minLength: 9
+              maxLength: 9
+              example: "000000012"
+            saldo_bij_overdracht:
+              type: integer
+              format: int32
+              example: 20000
+            omschrijving:
+              type: string
+              example: "Deze zaak is overgedragen aan de deurwaarder."
+            juridische_grondslag_omschrijving:
+              type: string
+              example: "Recht tot overdracht van uitvoering"
+            juridische_grondslag_bron:
+              type: string
+              example: "https://wetten.overheid.nl/jci1.3:c:BWBR0004825&hoofdstuk=II&paragraaf=8&artikel=21&z=2023-01-01&g=2023-01-01"
+            uitgevoerd_door:
+              type: string
+              example: "00000004000000044000"
+            overgedragen_aan:
+              type: string
+              example: "56846846"
+            naam_deurwaarder:
+              type: string
+              example: "Deurwaarder NL BV"
+            telefoonnummer_deurwaarder_url:
+              type: string
+              example: "tel:+31581111111"
+            email_adres_deurwaarder_url:
+              type: string
+              example: "mailto:info@deurwaarderbv.nl"
+    FinancieelRechtVastgesteld:
+      allOf:
+        - $ref: "#/components/schemas/Gebeurtenis"
+        - type: object
+        - required:
+            - zaakkenmerk
+            - bsn
+            - bedrag
+            - omschrijving
+            - juridische_grondslag_omschrijving
+            - uitgevoerd_door
+        - properties:
+            zaakkenmerk:
+              type: string
+              example: "BB222333"
+            bsn:
+              type: string
+              pattern: "^[0-9]*$"
+              minLength: 9
+              maxLength: 9
+              example: "000000012"
+            bedrag:
+              type: integer
+              format: int32
+              example: 20000
+            omschrijving:
+              type: string
+              example: "Gecrediteerd n.a.v. positieve uitkomst medische keuring"
+            juridische_grondslag_omschrijving:
+              type: string
+              example: "Vergoeding bij positieve uitkomst medische keuring"
+            juridische_grondslag_bron:
+              type: string
+              example: "https://wetten.overheid.nl/jci1.3:c:BWBR0004825&hoofdstuk=II&paragraaf=8&artikel=21&z=2023-01-01&g=2023-01-01"
+            uitgevoerd_door:
+              type: string
+              example: "00000006000000066000"
+    BedragUitbetaald:
+      allOf:
+        - $ref: "#/components/schemas/Gebeurtenis"
+        - type: object
+        - required:
+            - zaakkenmerk
+            - bsn
+            - bedrag
+            - rekeningnummer
+            - omschrijving
+            - uitgevoerd_door
+        - properties:
+            zaakkenmerk:
+              type: string
+              example: "BB222333"
+            bsn:
+              type: string
+              pattern: "^[0-9]*$"
+              minLength: 9
+              maxLength: 9
+              example: "000000012"
+            bedrag:
+              type: integer
+              format: int32
+              example: 20000
+            rekeningnummer:
+              type: string
+              example: GB33BUKB20201555555555
+            omschrijving:
+              type: string
+              example: "Gecrediteerd n.a.v. positieve uitkomst medische keuring"
+            uitgevoerd_door:
+              type: string
+              example: "00000006000000066000"
+    VerrekeningVerwerkt:
+      allOf:
+        - $ref: "#/components/schemas/Gebeurtenis"
+        - type: object
+        - required:
+            - kenmerk_financiele_verplichting
+            - zaakkenmerk
+            - bsn
+            - bedrag_verrekening
+            - omschrijving
+            - juridische_grondslag_omschrijving
+            - uitgevoerd_door
+        - properties:
+            zaakkenmerk:
+              type: string
+              example: "BB222333"
+            bsn:
+              type: string
+              pattern: "^[0-9]*$"
+              minLength: 9
+              maxLength: 9
+              example: "000000012"
+            kenmerk_financiele_verplichting:
+              type: string
+              example: "81029991234567891-1"
+            bedrag_verrekening:
+              type: integer
+              format: int32
+              example: 600
+            omschrijving:
+              type: string
+              example: "Verrekening met Europese subsidie."
+            juridische_grondslag_omschrijving:
+              type: string
+              example: "Verrekening met Europese subsidie."
+            juridische_grondslag_bron:
+              type: string
+              example: "https://wetten.overheid.nl/jci1.3:c:BWBR0004825&hoofdstuk=II&paragraaf=8&artikel=21&z=2023-01-01&g=2023-01-01"
+            uitgevoerd_door:
+              type: string
+              example: "00000006000000066000"
+    GebeurtenisType:
+      type: string
+      enum:
+        - FinancieleVerplichtingOpgelegd
+        - BetalingsverplichtingOpgelegd
+        - BetalingsverplichtingIngetrokken
+        - BetalingVerwerkt
+        - FinancieleVerplichtingKwijtgescholden
+        - FinancieleVerplichtingGecorrigeerd
+        - FinancieleZaakOvergedragen
+        - FinancieleZaakOvergenomen
+        - FinancieleZaakOvergedragenAanDeurwaarder
+        - FinancieelRechtVastgesteld
+        - BedragUitbetaald
+        - VerrekeningVerwerkt
+    HealthCheck:
+      type: object
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+        responseTime:
+          type: number
+        healthChecks:
+          type: array
+          items:
+            $ref: "#/components/schemas/HealthCheck"
+      example:
+        name: component
+        status: "OK"
+        responseTime: 1.0
+        healthChecks:
+          name: child-component
+          status: "OK"
+          responseTime: 1.0
+          healthChecks: []
