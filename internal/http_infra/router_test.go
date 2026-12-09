@@ -20,14 +20,17 @@ func TestRoutes(t *testing.T) {
 		if r.Header.Get("ApiKey") != "test-api-key" {
 			t.Error("source request missing ApiKey header")
 		}
+		if r.Header.Get("Omgeving-Naam") != "test" {
+			t.Error("source request missing Omgeving-Naam header")
+		}
 		switch r.URL.EscapedPath() {
-		case "/test/123/mijnbetaaloverzicht/v4/financial_claims_source_information":
+		case "/123/mijnbetaaloverzicht/v4/financial_claims_source_information":
 			if r.Method != http.MethodPost {
 				t.Errorf("method: %s", r.Method)
 			}
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = io.WriteString(w, `{"type":"example","extra":"preserved"}`)
-		case "/test/123/mijnbetaaloverzicht/health":
+		case "/123/mijnbetaaloverzicht/health":
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusServiceUnavailable)
 			_, _ = io.WriteString(w, `{"status":"error"}`)

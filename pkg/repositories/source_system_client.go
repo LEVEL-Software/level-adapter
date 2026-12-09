@@ -11,10 +11,11 @@ import (
 )
 
 type SourceSystemClient struct {
-	baseURL string
-	apiKey  string
-	claims  *http.Client
-	health  *http.Client
+	baseURL      string
+	apiKey       string
+	omgevingNaam string
+	claims       *http.Client
+	health       *http.Client
 }
 
 func NewSourceSystemClient(raw, omgevingsnaam, gemeentecode, apiKey string, claimsTimeout, healthTimeout time.Duration) (*SourceSystemClient, error) {
@@ -35,8 +36,9 @@ func NewSourceSystemClient(raw, omgevingsnaam, gemeentecode, apiKey string, clai
 	}
 	noRedirect := func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }
 	return &SourceSystemClient{
-		baseURL: strings.TrimRight(u.String(), "/") + "/" + url.PathEscape(omgevingsnaam) + "/" + url.PathEscape(gemeentecode),
-		apiKey:  apiKey, claims: &http.Client{Timeout: claimsTimeout, CheckRedirect: noRedirect}, health: &http.Client{Timeout: healthTimeout, CheckRedirect: noRedirect},
+		baseURL:      strings.TrimRight(u.String(), "/") + "/" + url.PathEscape(gemeentecode),
+		omgevingNaam: omgevingsnaam,
+		apiKey:       apiKey, claims: &http.Client{Timeout: claimsTimeout, CheckRedirect: noRedirect}, health: &http.Client{Timeout: healthTimeout, CheckRedirect: noRedirect},
 	}, nil
 }
 
@@ -46,6 +48,7 @@ func (s *SourceSystemClient) request(ctx context.Context, method, path string, b
 		return nil, err
 	}
 	req.Header.Set("ApiKey", s.apiKey)
+	req.Header.Set("Omgeving-Naam", s.omgevingNaam)
 	if method == http.MethodPost {
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Accept", "application/json")
